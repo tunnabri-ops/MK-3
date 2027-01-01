@@ -127,3 +127,12 @@ test('readability scores plain text as easy', () => {
 test('slugify normalises campaign names', () => {
   assert.strictEqual(core.slugify('Spring Launch 2026!'), 'spring-launch-2026');
 });
+
+test('audit does not flag decorative images with empty alt', () => {
+  const html = '<html lang="en"><body><h1>Hi</h1>' +
+    '<img src="divider.png" alt=""><img src="team.png"></body></html>';
+  const r = core.auditPage(html);
+  assert.strictEqual(r.counts.imagesNoAlt, 1);
+  const finding = r.findings.find(f => f.check === 'image-alt');
+  assert.match(finding.detail, /1 of 2 images/);
+});

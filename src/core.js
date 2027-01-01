@@ -66,7 +66,9 @@ function auditPage(html, opts = {}) {
   const h1s = [...src.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)].map(m => stripTags(m[1]));
   const headings = [...src.matchAll(/<h([1-6])[^>]*>/gi)].map(m => Number(m[1]));
   const images = [...src.matchAll(/<img\b[^>]*>/gi)].map(m => m[0]);
-  const imagesNoAlt = images.filter(t => !/\balt\s*=\s*["'][^"']+["']/i.test(t));
+  // alt="" is the correct markup for a decorative image, so only a
+  // missing alt attribute counts as a finding.
+  const imagesNoAlt = images.filter(t => !/\balt\s*=/i.test(t));
   const links = [...src.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
     .map(m => ({ href: m[1], text: stripTags(m[2]) }));
   const buttons = [...src.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/gi)].map(m => stripTags(m[1]));
@@ -95,7 +97,7 @@ function auditPage(html, opts = {}) {
   if (!has(/property=["']og:title["']/i)) add('seo', 'medium', 'open-graph', 'No og:title; shares will look bare.', 'Add og:title, og:description and og:image.');
   if (!has(/<html[^>]+lang=/i)) add('seo', 'low', 'lang', 'No lang attribute on <html>.', 'Add lang="en" (or your language).');
   if (!has(/name=["']viewport["']/i)) add('seo', 'high', 'viewport', 'No viewport meta; mobile rendering will suffer.', 'Add <meta name="viewport" content="width=device-width, initial-scale=1">.');
-  if (imagesNoAlt.length) add('seo', 'medium', 'image-alt', `${imagesNoAlt.length} of ${images.length} images have no alt text.`, 'Describe each meaningful image in alt text.');
+  if (imagesNoAlt.length) add('seo', 'medium', 'image-alt', `${imagesNoAlt.length} of ${images.length} images have no alt attribute.`, 'Describe each meaningful image in alt text.');
   if (keyword) {
     const kw = keyword;
     if (!title.toLowerCase().includes(kw)) add('seo', 'medium', 'keyword-title', `Keyword "${kw}" is not in the title.`, 'Put the keyword near the start of the title.');
