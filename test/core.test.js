@@ -151,3 +151,14 @@ test('funnel rejects negative counts and impossible margins', () => {
   assert.throws(() => core.funnel({ spend: 100, grossMargin: 1.4 }), /between 0 and 1/);
   assert.throws(() => core.funnel({ spend: 100, months: 0 }), /months/);
 });
+
+test('slugify folds accented letters instead of dropping them', () => {
+  assert.strictEqual(core.slugify('Café Launch — Spring!'), 'cafe-launch-spring');
+  assert.strictEqual(core.slugify('--Hello__World--'), 'hello-world');
+});
+
+test('utmBuild rejects values that slugify to nothing', () => {
+  assert.throws(
+    () => core.utmBuild('https://example.com/', { source: 'newsletter', medium: 'email', campaign: '!!!' }),
+    /no letters or digits/);
+});

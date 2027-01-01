@@ -186,17 +186,22 @@ function scoreSubject(text) {
   return { text: t, score: clamp(Math.round(score), 0, 100), characters: t.length, notes };
 }
 
-const slugify = s => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slugify = s => String(s || '').trim().toLowerCase()
+  .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 /** Build a UTM-tagged URL with normalised values. */
 function utmBuild(url, params = {}) {
   const u = new URL(url);
   const map = { source: 'utm_source', medium: 'utm_medium', campaign: 'utm_campaign', term: 'utm_term', content: 'utm_content' };
-  for (const [key, param] of Object.entries(map)) {
-    if (params[key]) u.searchParams.set(param, slugify(params[key]));
-  }
   if (!params.source || !params.medium || !params.campaign)
     throw new Error('utmBuild needs source, medium and campaign.');
+  for (const [key, param] of Object.entries(map)) {
+    if (!params[key]) continue;
+    const value = slugify(params[key]);
+    if (!value) throw new Error(`utmBuild: ${key} has no letters or digits to tag.`);
+    u.searchParams.set(param, value);
+  }
   return u.toString();
 }
 
