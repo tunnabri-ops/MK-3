@@ -136,3 +136,18 @@ test('audit does not flag decorative images with empty alt', () => {
   const finding = r.findings.find(f => f.check === 'image-alt');
   assert.match(finding.detail, /1 of 2 images/);
 });
+
+test('abResult rejects conversions above visitors', () => {
+  assert.throws(
+    () => core.abResult({ aVisitors: 10, aConversions: 11, bVisitors: 10, bConversions: 5 }),
+    /cannot exceed/);
+  assert.throws(
+    () => core.abResult({ aVisitors: 10.5, aConversions: 1, bVisitors: 10, bConversions: 5 }),
+    /whole number/);
+});
+
+test('funnel rejects negative counts and impossible margins', () => {
+  assert.throws(() => core.funnel({ spend: 100, clicks: -3 }), /non-negative/);
+  assert.throws(() => core.funnel({ spend: 100, grossMargin: 1.4 }), /between 0 and 1/);
+  assert.throws(() => core.funnel({ spend: 100, months: 0 }), /months/);
+});

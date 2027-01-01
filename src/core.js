@@ -254,8 +254,10 @@ function abSampleSize({ baseline, lift, alpha = 0.05, power = 0.8 } = {}) {
 /** Read an A/B result: rates, lift, z, p-value, verdict. */
 function abResult({ aVisitors, aConversions, bVisitors, bConversions } = {}) {
   for (const [k, v] of Object.entries({ aVisitors, aConversions, bVisitors, bConversions }))
-    if (!(v >= 0)) throw new Error(`${k} must be a non-negative number.`);
+    if (!Number.isInteger(v) || v < 0) throw new Error(`${k} must be a non-negative whole number.`);
   if (!aVisitors || !bVisitors) throw new Error('Both variants need visitors.');
+  if (aConversions > aVisitors) throw new Error('aConversions cannot exceed aVisitors.');
+  if (bConversions > bVisitors) throw new Error('bConversions cannot exceed bVisitors.');
   const pa = aConversions / aVisitors, pb = bConversions / bVisitors;
   const pooled = (aConversions + bConversions) / (aVisitors + bVisitors);
   const se = Math.sqrt(pooled * (1 - pooled) * (1 / aVisitors + 1 / bVisitors));
@@ -276,6 +278,10 @@ function abResult({ aVisitors, aConversions, bVisitors, bConversions } = {}) {
 /** Funnel economics from spend and revenue inputs. */
 function funnel({ spend, clicks, leads, customers, revenue, months = 12, grossMargin = 1 } = {}) {
   if (!(spend > 0)) throw new Error('spend must be positive.');
+  for (const [k, v] of Object.entries({ clicks, leads, customers, revenue }))
+    if (v !== undefined && !(v >= 0)) throw new Error(`${k} must be non-negative.`);
+  if (!(months > 0)) throw new Error('months must be positive.');
+  if (!(grossMargin >= 0 && grossMargin <= 1)) throw new Error('grossMargin must be between 0 and 1.');
   const out = { spend };
   if (clicks) out.cpc = round(spend / clicks);
   if (leads) { out.costPerLead = round(spend / leads); if (clicks) out.clickToLeadRate = round(leads / clicks, 4); }
